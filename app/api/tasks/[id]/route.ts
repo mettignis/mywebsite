@@ -13,7 +13,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (denied) return denied;
 
   const { id } = await params;
-  const b = await req.json().catch(() => ({}));
+  const b = await req.json().catch(() => null);
+  if (!b || typeof b !== "object" || Array.isArray(b)) return NextResponse.json({ error: "object required" }, { status: 400 });
+  for (const field of ["note", "color", "date", "listId"] as const) {
+    if (field in b && b[field] !== null && typeof b[field] !== "string") return NextResponse.json({ error: `bad ${field}` }, { status: 400 });
+  }
+  if ("done" in b && typeof b.done !== "boolean") return NextResponse.json({ error: "bad done" }, { status: 400 });
+  if ("text" in b && (typeof b.text !== "string" || !b.text.trim())) return NextResponse.json({ error: "text required" }, { status: 400 });
   const patch: Record<string, unknown> = {};
   for (const k of ALLOWED) if (k in b) patch[k] = b[k];
   const repeat = "repeat" in b ? b.repeat : undefined;
@@ -29,6 +35,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
   if ("checklist" in patch && patch.checklist !== null && !Array.isArray(patch.checklist)) {
     return NextResponse.json({ error: "bad checklist" }, { status: 400 });
+  }
+  if (Array.isArray(patch.checklist) && patch.checklist.some((item) => !item || typeof item.text !== "string" || (item.done !== undefined && typeof item.done !== "boolean"))) {
+    return NextResponse.json({ error: "bad checklist item" }, { status: 400 });
   }
 
   try {

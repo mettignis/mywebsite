@@ -126,6 +126,7 @@ body { background: var(--tk-paper); color: var(--tk-ink); }
 
 .tk-menu {
   position: absolute; top: 48px; right: 92px; z-index: 30; min-width: 260px; padding: 6px;
+  max-height: calc(100dvh - 96px); overflow-y: auto;
   background: var(--tk-card); border-radius: 16px; box-shadow: var(--tk-shadow); animation: tk-pop .14s ease-out;
 }
 .tk-menu button {
@@ -497,3 +498,14 @@ body { background: var(--tk-paper); color: var(--tk-ink); }
   .tk-stats-summary dt { font-size: 12px; }
   .tk-heatmap { gap: 3px; }
 }
+
+/* One shared control pauses both imports and outgoing task changes. */
+.tk-menu .tk-sync-setting { justify-content: space-between; gap: 16px; }
+.tk-switch { display: inline-flex; align-items: center; width: 34px; height: 20px; padding: 3px; border-radius: 999px; background: var(--tk-line); flex-shrink: 0; }
+.tk-switch > span { display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--tk-ink); }
+.tk-switch.on { background: var(--tk-accent); }
+.tk-switch.on > span { background: white; transform: translateX(14px); }
+.tk-sync-setting:focus-visible { outline: 2px solid var(--tk-accent); outline-offset: -2px; }
+.tk-menu button:disabled, .tk-btn:disabled { opacity: .45; cursor: default; }
+
+#tk-sync-setting-help { max-width: 260px; line-height: 1.45; color: color-mix(in srgb, var(--tk-ink) 65%, var(--tk-card)); }

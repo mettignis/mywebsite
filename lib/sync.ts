@@ -1,97 +1,16 @@
-import { createHash } from "node:crypto";
 import { admin } from "@/lib/supabase-admin";
 import {
   getCalendars, getCustomColors, getTask, listTasks, TweekError, type TweekTask,
 } from "@/lib/tweek";
 
+import { toRow, diff, eventType, snapshot, refreshTarget, type Row } from "@/lib/tweek-model";
+import { getState, setState, getTweekSyncEnabled } from "@/lib/tasks-state";
+import { flushPendingTasks, withSyncLease } from "@/lib/tasks-outbox";
+import { extendSeries } from "@/lib/series";
+
 const TZ = "Europe/Rome";
 const DAY = 86400000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
-
-// ---------- normalizzazione ----------
-
-function sortKeys(v: unknown): unknown {
-  if (Array.isArray(v)) return v.map(sortKeys);
-  if (v && typeof v === "object") {
-    return Object.fromEntries(
-      Object.entries(v as Record<string, unknown>)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([k, x]) => [k, sortKeys(x)])
-    );
-  }
-  return v;
-}
-const stable = (v: unknown) => JSON.stringify(sortKeys(v ?? null));
-
-export function toRow(t: TweekTask, fallbackCalendarId = "") {
-  const row = {
-    tweek_id: t.id,
-    calendar_id: t.calendarId ?? fallbackCalendarId,
-    text: t.text ?? "",
-    done: !!t.done,
-    date: t.date ?? null,
-    list_id: t.listId ?? null,
-    color: !t.color || t.color === "blank" ? null : t.color,
-    note: t.note || null,
-    checklist: t.checklist && t.checklist.length ? t.checklist : null,
-    freq: t.freq || null,
-    recurrence: t.recurrence || null,
-    dt_start: t.dtStart ?? null,
-    iso_date: t.isoDate ?? null,
-    recurring_todo_id: t.recurringTodoId ?? null,
-    is_virtual: !!t.virtual,
-  };
-  return { ...row, hash: createHash("sha1").update(stable(row)).digest("hex") };
-}
-export type Row = ReturnType<typeof toRow>;
-
-export function diff(old: Record<string, unknown>, next: Row) {
-  const ch: Record<string, [unknown, unknown]> = {};
-  for (const k of Object.keys(next)) {
-    if (k === "hash") continue;
-    const a = old[k] ?? null;
-    const b = (next as Record<string, unknown>)[k] ?? null;
-    if (stable(a) !== stable(b)) ch[k] = [a, b];
-  }
-  return ch;
-}
-
-export function eventType(ch: Record<string, [unknown, unknown]>) {
-  if ("done" in ch) return ch.done[1] ? "completed" : "reopened";
-  if ("date" in ch || "list_id" in ch || "sort" in ch) return "moved";
-  return "updated";
-}
-
-export const snapshot = (r: { text?: string; date?: string | null; done?: boolean }) => ({
-  text: r.text, date: r.date ?? null, done: !!r.done,
-});
-
-// ---------- stato ----------
-
-export async function getState<T = unknown>(key: string): Promise<T | null> {
-  const { data } = await admin().from("tw_sync_state").select("value").eq("key", key).maybeSingle();
-  return (data?.value as T) ?? null;
-}
-export async function setState(key: string, value: unknown) {
-  await admin().from("tw_sync_state").upsert({ key, value, updated_at: new Date().toISOString() });
-}
-
-export type Target = {
-  calendarId: string; listId: string | null; lists?: { id: string; name: string }[];
-};
-
-export async function defaultTarget(): Promise<Target> {
-  const cached = await getState<Target>("default_target");
-  if (cached?.lists) return cached; // i target salvati prima delle liste vanno rinfrescati
-  return refreshTarget(await getCalendars());
-}
-async function refreshTarget(cals: Awaited<ReturnType<typeof getCalendars>>) {
-  const c = cals.find((x) => x.isDefault) ?? cals[0];
-  const lists = (c.lists ?? []).map((l) => ({ id: l.id, name: l.name ?? "" }));
-  const t: Target = { calendarId: c.id, listId: lists[0]?.id ?? null, lists };
-  await setState("default_target", t);
-  return t;
-}
 
 // Colori personalizzati creati nell'app Tweek: servono solo per mostrarne la tinta giusta.
 const BUILTIN = new Set(["blank", "pink", "yellowish", "cornflower", "mango", "greenish", "lilac", "grey", "black", "white"]);
@@ -108,7 +27,7 @@ async function syncTweekColors() {
 // ---------- assorbimento dei task remoti nel DB locale ----------
 
 const COLS =
-  "id,tweek_id,hash,deleted_at,text,done,date,list_id,color,note,checklist,freq,recurrence,dt_start,iso_date,recurring_todo_id,is_virtual";
+  "id,local,updated_at,tweek_id,hash,deleted_at,text,done,date,list_id,color,note,checklist,freq,recurrence,dt_start,iso_date,recurring_todo_id,is_virtual";
 
 async function absorb(tasks: TweekTask[], calendarId: string, imported: boolean) {
   const db = admin();
@@ -129,13 +48,16 @@ async function absorb(tasks: TweekTask[], calendarId: string, imported: boolean)
     for (const r of chunk) {
       const old = byId.get(r.tweek_id);
       if (!old) { inserts.push(r); continue; }
+      if (old.local?.tweek_pending) continue;
       if (old.hash === r.hash && !old.deleted_at) continue;
 
       const ch = diff(old, r);
       const patch: Record<string, unknown> = { ...r, updated_at: nowIso, deleted_at: null };
       if ("done" in ch) patch.completed_at = r.done ? nowIso : null;
-      const { error: e2 } = await db.from("tw_tasks").update(patch).eq("id", old.id);
+      const { data: saved, error: e2 } = await db.from("tw_tasks").update(patch).eq("id", old.id)
+        .eq("updated_at", old.updated_at).is("local->tweek_pending", null).select("id").maybeSingle();
       if (e2) throw new Error(e2.message);
+      if (!saved) continue;
       updated++;
       events.push({
         task_id: old.id, tweek_id: r.tweek_id, source: "tweek", snapshot: snapshot(r),
@@ -190,10 +112,19 @@ async function listFilteredTasks(params: Record<string, string | undefined>) {
 // ---------- sync principale ----------
 
 export type SyncResult = {
-  skipped?: boolean; created: number; updated: number; removed: number; calendars: number;
+  skipped?: boolean; disabled?: boolean; busy?: boolean; generated?: number; created: number; updated: number; removed: number; calendars: number;
 };
 
 export async function runSync(opts: { force?: boolean; full?: boolean } = {}): Promise<SyncResult> {
+  const skipped = { skipped: true, created: 0, updated: 0, removed: 0, calendars: 0 };
+  if (!(await getTweekSyncEnabled())) return { ...skipped, disabled: true };
+  return (await withSyncLease(async () => {
+    const result = await performSync(opts);
+    return { ...result, generated: result.skipped ? 0 : await extendSeries() };
+  })) ?? { ...skipped, busy: true };
+}
+
+async function performSync(opts: { force?: boolean; full?: boolean }): Promise<SyncResult> {
   const minSec = Number(process.env.SYNC_MIN_INTERVAL_SECONDS ?? 300);
   const last = await getState<{ at: string }>("last_sync");
   if (!opts.force && !opts.full && last && Date.now() - new Date(last.at).getTime() < minSec * 1000) {
@@ -206,6 +137,7 @@ export async function runSync(opts: { force?: boolean; full?: boolean } = {}): P
   const to = iso(new Date(now + 70 * DAY)); // finestra di 91 giorni (max consentito: 92)
   const res: SyncResult = { created: 0, updated: 0, removed: 0, calendars: 0 };
 
+  await flushPendingTasks();
   const cals = await getCalendars();
   await refreshTarget(cals);
   await syncTweekColors();
@@ -231,8 +163,8 @@ export async function runSync(opts: { force?: boolean; full?: boolean } = {}): P
     // Task locali dentro la finestra che Tweek non restituisce più: li verifico uno a uno
     // (potrebbero essere solo stati spostati fuori finestra, non cancellati).
     const { data: local } = await db
-      .from("tw_tasks").select("id,tweek_id,text,date,done")
-      .eq("calendar_id", cal.id).is("deleted_at", null)
+      .from("tw_tasks").select("id,tweek_id,text,date,done,updated_at")
+      .is("local->tweek_pending", null).eq("calendar_id", cal.id).is("deleted_at", null)
       .or(`and(date.gte.${from},date.lte.${to}),and(date.is.null,list_id.not.is.null)`);
 
     const missing = (local ?? []).filter((l) => !map.has(l.tweek_id)).slice(0, 25);
@@ -243,7 +175,10 @@ export async function runSync(opts: { force?: boolean; full?: boolean } = {}): P
         res.updated += x.updated;
       } catch (e) {
         if (e instanceof TweekError && e.status === 404) {
-          await db.from("tw_tasks").update({ deleted_at: new Date().toISOString() }).eq("id", m.id);
+          const { data: removed, error: removeError } = await db.from("tw_tasks").update({ deleted_at: new Date().toISOString() })
+            .eq("id", m.id).eq("updated_at", m.updated_at).is("local->tweek_pending", null).select("id").maybeSingle();
+          if (removeError) throw new Error(removeError.message);
+          if (!removed) continue;
           await db.from("tw_task_events").insert({
             task_id: m.id, tweek_id: m.tweek_id, type: "deleted", source: "tweek",
             snapshot: snapshot(m), changes: null,

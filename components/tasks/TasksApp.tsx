@@ -108,6 +108,9 @@ export default function TasksApp() {
   const [stats, setStats] = useState(false);
   const [menu, setMenu] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [tweekSyncEnabled, setTweekSyncEnabled] = useState<boolean | null>(null);
+  const [savingSyncSetting, setSavingSyncSetting] = useState(false);
+  const syncSettingRevision = useRef(0);
   const [syncErr, setSyncErr] = useState("");
   const [lastSync, setLastSync] = useState<Date | null>(null);
   const [toast, setToast] = useState("");
@@ -133,12 +136,14 @@ export default function TasksApp() {
     const from = fmt(addDays(targetWeek, -7));
     const to = fmt(addDays(targetWeek, 20));
     const startedAtRevision = revision.current;
+    const settingsAtStart = syncSettingRevision.current;
     const pendingAtStart = new Set(inflight.current.keys());
     const res = await fetch(`/api/tasks?from=${from}&to=${to}`);
     if (res.status === 401) { window.location.href = "/tasks/login"; return; }
     const j = await res.json().catch(() => ({ error: `error ${res.status}` }));
     if (j.error) { notify(j.error); return; }
     if (dragActive.current && !duringTransfer) return;
+    if (typeof j.tweekSyncEnabled === "boolean" && settingsAtStart === syncSettingRevision.current) setTweekSyncEnabled(j.tweekSyncEnabled);
     if (j.lists?.length) setLists(j.lists);
     if (j.palette) setPalette(j.palette);
     if (j.tweekColors) setTweekColors(j.tweekColors);
@@ -158,6 +163,7 @@ export default function TasksApp() {
   }, [week, notify]);
 
   const sync = useCallback(async (mode: "auto" | "force" | "full" = "auto") => {
+    if (!tweekSyncEnabled || savingSyncSetting) return;
     setSyncing(true);
     try {
       const q = mode === "force" ? "?force=1" : mode === "full" ? "?full=1" : "";
@@ -165,12 +171,17 @@ export default function TasksApp() {
       if (res.status === 401) { window.location.href = "/tasks/login"; return; }
       const j = await res.json().catch(() => ({ error: `error ${res.status}` }));
       if (j.error) { setSyncErr(j.error); if (mode !== "auto") notify(`Sync failed: ${j.error}`); }
-      else { setSyncErr(""); if (!j.skipped) setLastSync(new Date()); }
+      else {
+        setSyncErr("");
+        if (j.disabled) setTweekSyncEnabled(false);
+        if (j.busy) notify("A sync is already running. Please try again shortly.");
+        if (!j.skipped) setLastSync(new Date());
+      }
     } finally {
       setSyncing(false);
     }
     await load();
-  }, [load, notify]);
+  }, [load, notify, tweekSyncEnabled, savingSyncSetting]);
 
   // Apertura, ricaricamento e navigazione leggono solo Supabase.
   // Il sync con Tweek parte esclusivamente dai comandi espliciti dell’utente.
@@ -200,6 +211,20 @@ export default function TasksApp() {
     if (!res.ok) throw new Error(j.error ?? `error ${res.status}`);
     return j;
   }
+
+  const toggleTweekSync = async () => {
+    if (tweekSyncEnabled === null || savingSyncSetting || syncing) return;
+    setSavingSyncSetting(true);
+    syncSettingRevision.current++;
+    try {
+      const result = await call("/api/tasks/settings", { method: "PATCH", body: JSON.stringify({ tweekSyncEnabled: !tweekSyncEnabled }) });
+      if (!result) return;
+      setTweekSyncEnabled(result.tweekSyncEnabled);
+      setSyncErr("");
+      notify(result.tweekSyncEnabled ? "Tweek enabled. Press Sync to send pending changes and import updates." : "Tweek paused. Changes are saved only on this site.");
+    } catch (e) { notify(`Setting not saved: ${(e as Error).message}`); }
+    finally { setSavingSyncSetting(false); }
+  };
 
   const create = async (text: string, key: Key) => {
     const isDay = key.startsWith("d:");
@@ -458,9 +483,9 @@ export default function TasksApp() {
           <button
             className="tk-btn"
             aria-label="Sync with Tweek"
-            title={syncErr ? `Sync error: ${syncErr}` : "Sync with Tweek"}
+            title={tweekSyncEnabled === false ? "Tweek synchronization is paused" : syncErr ? `Sync error: ${syncErr}` : "Sync with Tweek"}
             onClick={() => sync("force")}
-            disabled={syncing}
+            disabled={syncing || savingSyncSetting || tweekSyncEnabled !== true}
           >
             <Sync width={18} height={18} className={syncing ? "tk-spin" : ""} />
             {syncErr && !syncing && <span className="dot" />}
@@ -480,7 +505,17 @@ export default function TasksApp() {
               <button onClick={() => { goToday(); setMenu(false); }}>Go to today</button>
               <button onClick={() => { setStats(true); setMenu(false); }}>Statistics</button>
               <button onClick={() => { setHistory(true); setMenu(false); }}>History</button>
-              <button onClick={() => { sync("full"); setMenu(false); }}>Full resync</button>
+              <button disabled={syncing || savingSyncSetting || tweekSyncEnabled !== true} onClick={() => { sync("full"); setMenu(false); }}>Full resync</button>
+              <div className="sep" />
+              <button type="button" className="tk-sync-setting" role="switch" aria-label="Tweek synchronization"
+                aria-checked={tweekSyncEnabled === true} aria-describedby="tk-sync-setting-help"
+                disabled={tweekSyncEnabled === null || savingSyncSetting || syncing} onClick={toggleTweekSync}>
+                <span>Sync with Tweek</span>
+                <span className={`tk-switch ${tweekSyncEnabled ? "on" : ""}`} aria-hidden="true"><span /></span>
+              </button>
+              <div id="tk-sync-setting-help" className="meta">{savingSyncSetting ? "Saving…" : tweekSyncEnabled === false
+                ? "Paused in both directions. Changes stay here until you enable Tweek and press Sync."
+                : "Shared across devices. Enable Tweek, then press Sync to send pending changes and import updates."}</div>
               <div className="sep" />
               <div className="meta">Theme</div>
               <div className="tk-themes" role="radiogroup" aria-label="Theme">
@@ -514,7 +549,7 @@ export default function TasksApp() {
               </button>
               <div className="sep" />
               <div className="meta">
-                {syncErr
+                {tweekSyncEnabled === false ? "Tweek synchronization paused" : syncErr
                   ? `Sync error: ${syncErr}`
                   : lastSync
                     ? `Synced at ${lastSync.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`

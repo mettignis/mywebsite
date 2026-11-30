@@ -1,3 +1,5 @@
+import { getTweekSyncEnabled } from "@/lib/tasks-state";
+
 const BASE = "https://tweek.so/api/v1";
 
 export type TweekTask = {
@@ -32,7 +34,12 @@ export class TweekError extends Error {
   }
 }
 
+export class TweekSyncPausedError extends TweekError {
+  constructor() { super(409, "Tweek synchronization is paused"); }
+}
+
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (!(await getTweekSyncEnabled())) throw new TweekSyncPausedError();
   const key = process.env.TWEEK_API_KEY;
   if (!key) throw new Error("TWEEK_API_KEY missing");
   const res = await fetch(BASE + path, {

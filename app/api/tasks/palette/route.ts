@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { guard } from "@/lib/tasks-auth";
-import { getState, setState } from "@/lib/sync";
+import { getState, setState } from "@/lib/tasks-state";
 
 // Colori scelti da noi (hex), condivisi tra i dispositivi.
 const HEX = /^#[0-9a-f]{6}$/;
