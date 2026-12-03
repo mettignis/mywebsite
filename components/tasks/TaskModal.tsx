@@ -41,7 +41,11 @@ export default function TaskModal({
   useLayoutEffect(() => autosize(titleRef.current), [text]);
   useLayoutEffect(() => autosize(noteRef.current), [note]);
   useEffect(() => {
-    if (focusSub.current !== null) { subRefs.current[focusSub.current]?.focus(); focusSub.current = null; }
+    if (focusSub.current !== null) {
+      if (focusSub.current < 0) noteRef.current?.focus();
+      else subRefs.current[focusSub.current]?.focus();
+      focusSub.current = null;
+    }
   }, [subs]);
 
   // Salva testo/note/subtask in un'unica PATCH alla chiusura.
@@ -64,7 +68,7 @@ export default function TaskModal({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  });
 
   // L'input colore nativo emette "input" a ogni movimento: salvo solo al "change" finale.
   useEffect(() => {
@@ -85,6 +89,13 @@ export default function TaskModal({
   const addSub = (at: number) => {
     focusSub.current = at;
     setSubs((l) => [...l.slice(0, at), { text: "", done: false }, ...l.slice(at)]);
+  };
+  const removeSub = (i: number, focusPrevious = false) => {
+    const next = subs.filter((_, j) => j !== i);
+    focusSub.current = next.length ? Math.max(0, Math.min(focusPrevious ? i - 1 : i, next.length - 1)) : -1;
+    setSubs(next);
+    const clean = next.filter((s) => s.text.trim());
+    onPatch({ checklist: clean.length ? clean : null });
   };
   const toggleSub = (i: number) => {
     const next = subs.map((x, j) => (j === i ? { ...x, done: !x.done } : x));
@@ -166,11 +177,15 @@ export default function TaskModal({
                     if (e.key === "Enter") { e.preventDefault(); addSub(i + 1); }
                     if (e.key === "Backspace" && !s.text) {
                       e.preventDefault();
-                      focusSub.current = Math.max(0, i - 1);
-                      setSubs((l) => l.filter((_, j) => j !== i));
+                      removeSub(i, true);
                     }
                   }}
                 />
+                <button type="button" className="tk-sub-delete" aria-label={`Delete subtask ${i + 1}`} title="Delete subtask"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => removeSub(i)}>
+                  <Trash />
+                </button>
               </div>
             ))}
           </div>

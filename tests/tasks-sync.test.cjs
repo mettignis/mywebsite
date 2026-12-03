@@ -148,3 +148,18 @@ test('local-only API writes still reject invalid remote field types',async t=>{
   assert.equal((await edit.PATCH({json:async()=>body},{params:Promise.resolve({id:'unused'})})).status,400);
  assert.equal(f.calls.length,0);
 });
+
+
+test('removing the final subtask leaves an explicit empty override in either sync mode',async t=>{
+ const f=setup(t), store=f.load('lib/tasks-store.ts');
+ for (const enabled of [true,false]) {
+  f.db.enabled(enabled);
+  const row=await f.seed({id:`checklist-${enabled}`,checklist:[{id:'first',text:'First',done:false},{id:'second',text:'Second',done:true}]});
+  const remaining=await store.updateLocalAndRemote(row.id,{checklist:[row.checklist[1]]});
+  assert.deepEqual(store.effectiveChecklist(remaining),[{id:'second',text:'Second',done:true}]);
+  const cleared=await store.updateLocalAndRemote(row.id,{checklist:null});
+  assert.deepEqual(cleared.local.checklist,[]);
+  assert.equal(store.effectiveChecklist(cleared),null);
+ }
+ assert.equal(f.calls.length,0);
+});
