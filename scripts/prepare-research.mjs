@@ -8,6 +8,12 @@ import { parseDocument } from "yaml";
 const destination = path.join(process.cwd(), ".research-vault");
 const local = process.env.RESEARCH_VAULT_PATH;
 const production = process.env.VERCEL_ENV === "production";
+// Pinned from https://api.github.com/meta: the unauthenticated API is rate limited on shared build machines.
+const githubHostKeys = [
+  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl",
+  "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=",
+  "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=",
+];
 const allowed = new Set([".md", ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"]);
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), "research-"));
 let size = 0;
@@ -47,12 +53,7 @@ try {
       if (!repo || !/^[\w.-]+\/[\w.-]+$/.test(repo) || !key) throw new Error("Production Research credentials are missing.");
       const identity = path.join(temp, "identity"), hosts = path.join(temp, "known_hosts");
       await fs.writeFile(identity, `${key.trim()}\n`, { mode: 0o600 });
-      // GitHub host keys are obtained over authenticated HTTPS, not blind ssh-keyscan.
-      const response = await fetch("https://api.github.com/meta", { signal: AbortSignal.timeout(15000) });
-      if (!response.ok) throw new Error("Cannot verify GitHub SSH host keys.");
-      const meta = await response.json();
-      if (!Array.isArray(meta.ssh_keys) || !meta.ssh_keys.length) throw new Error("GitHub SSH host keys missing.");
-      await fs.writeFile(hosts, meta.ssh_keys.map(key => `github.com ${key}`).join("\n") + "\n");
+      await fs.writeFile(hosts, githubHostKeys.map(key => `github.com ${key}`).join("\n") + "\n");
       source = path.join(temp, "vault");
       execFileSync("git", ["clone", "--depth", "1", "--branch", "main", `git@github.com:${repo}.git`, source], {
         env: { ...process.env, GIT_SSH_COMMAND: `ssh -i '${identity}' -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile='${hosts}'` },

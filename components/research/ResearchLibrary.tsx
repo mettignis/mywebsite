@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { FiSearch, FiDownload, FiExternalLink, FiFileText, FiPlus, FiSliders, FiChevronDown } from "react-icons/fi";
 import { noteHref, paperMarkdown, paperPdfHref, type Note, type Paper } from "@/lib/research/model";
@@ -25,6 +25,18 @@ function normalized(value: string) { return value.normalize("NFD").replace(/\p{M
 export function ResearchLibrary({ notes, assets, revision }: { notes: Note[]; assets: string[]; revision: string }) {
   const [columns, setColumns] = useState<Column[]>(defaultColumns);
   const [columnsOpen, setColumnsOpen] = useState(false);
+  const columnsRef = useRef<HTMLDivElement>(null);
+  const columnsTriggerRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!columnsOpen) return;
+    const close = (event: PointerEvent) => {
+      if (columnsRef.current?.contains(event.target as Node)) return;
+      setColumnsOpen(false);
+      if (columnsRef.current?.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [columnsOpen]);
   useEffect(() => {
     const restore = () => setColumns(readStoredColumns());
     const frame = window.requestAnimationFrame(restore);
@@ -63,10 +75,15 @@ export function ResearchLibrary({ notes, assets, revision }: { notes: Note[]; as
       <label><span>Reading status</span><select value={status} onChange={event => setStatus(event.target.value)}><option value="">Any status</option>{Object.entries(statusNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     </div>
     </details>
-    <div className={styles.columns} onKeyDown={event => {
-      if (event.key === "Escape") setColumnsOpen(false);
+    <div ref={columnsRef} className={styles.columns} onKeyDown={event => {
+      if (event.key !== "Escape") return;
+      setColumnsOpen(false);
+      columnsTriggerRef.current?.focus();
     }}>
-      <button type="button" className={styles.columnsTrigger} aria-expanded={columnsOpen} aria-controls="research-columns" onClick={() => setColumnsOpen(open => !open)}><FiSliders aria-hidden="true" /> Columns <FiChevronDown aria-hidden="true" /></button>
+      <button ref={columnsTriggerRef} type="button" className={styles.columnsTrigger} aria-expanded={columnsOpen} aria-controls="research-columns" onClick={event => {
+        if (columnsOpen) event.currentTarget.blur();
+        setColumnsOpen(!columnsOpen);
+      }}><FiSliders aria-hidden="true" /> Columns <FiChevronDown aria-hidden="true" /></button>
       {columnsOpen && <div id="research-columns" className={styles.columnOptions}>
         <p>Visible columns</p>
         <label><input type="checkbox" checked disabled /> Paper</label>
