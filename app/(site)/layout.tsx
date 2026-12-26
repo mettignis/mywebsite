@@ -3,8 +3,7 @@ import { AppThemeColor } from "@/components/AppThemeColor";
 import React from 'react';
 import { Inter } from 'next/font/google';
 import { ThemeProvider } from '@/components/ThemeProvider';
-import { Header } from '@/components/Header';
-import { Footer } from '@/components/Footer';
+import { SiteFrame } from '@/components/SiteFrame';
 import '../globals.css'; 
 
 const inter = Inter({ subsets: ['latin'] });
@@ -33,20 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
 
             <AppThemeColor />
-            {/* 2) Header sticky */}
-            <Header />
-
-            <div className="site-shell relative min-h-screen flex flex-col">
-
-              {/* 3) Contenuto principale */}
-              <main className="site-content flex-1 pt-36 pb-40">
-                {children}
-              </main>
-
-              {/* 4) Footer sticky */}
-              <Footer />
-
-            </div>
+            <SiteFrame>{children}</SiteFrame>
 
         </ThemeProvider>
 
