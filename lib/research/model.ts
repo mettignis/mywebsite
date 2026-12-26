@@ -9,8 +9,16 @@ export type Note = {
   path: string; title: string; kind: "paper" | "concept" | "idea" | "note";
   authors: string[]; year: string; venue: string; url: string; doi: string;
   tags: string[]; status: Status; body: string; links: string[]; aliases: string[];
+  pages: number | null; pdf: string;
 };
-export type Paper = Pick<Note, "title" | "authors" | "year" | "venue" | "url" | "doi">;
+export type Paper = Pick<Note, "title" | "authors" | "year" | "venue" | "url" | "doi" | "pages" | "pdf">;
+
+export function pageCount(value: unknown): number | null {
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  const range = typeof value === "string" ? /^(\d+)\s*[-–]\s*(\d+)$/.exec(value.trim()) : null;
+  const count = range ? Number(range[2]) - Number(range[1]) + 1 : Number(value);
+  return Number.isSafeInteger(count) && count > 0 && count <= 10000 ? count : null;
+}
 
 const list = (value: unknown): string[] => Array.isArray(value)
   ? value.filter((item): item is string => typeof item === "string")
@@ -53,6 +61,7 @@ export function parseNote(file: string, source: string): Note {
     url: safeExternal(text(data.url ?? data.source)) ?? "", doi: text(data.doi),
     tags: list(data.tags).map(tag => tag.replace(/^#/, "")), aliases: list(data.aliases),
     status: statuses.includes(data.status as Status) ? data.status as Status : "to-read",
+    pages: pageCount(data.pages ?? data.page_count), pdf: text(data.pdf ?? data.pdf_url),
     body, links,
   };
 }
@@ -84,6 +93,9 @@ export function noteHref(file: string): string {
 export function assetHref(file: string): string {
   return `/api/research/assets/${file.split("/").map(encodeURIComponent).join("/")}`;
 }
+export function paperPdfHref(note: Pick<Note, "pdf" | "path">, assets: string[] = []): string | null {
+  return safeExternal(note.pdf) ?? (/\.pdf$/i.test(note.pdf) ? resolveLink(note.pdf, note.path, [], assets) : null);
+}
 export const headingId = (value: string) => value.toLocaleLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s+/g, "-");
 
 export function resolveLink(target: string, from: string, notes: Note[], assets: string[] = []): string | null {
@@ -107,5 +119,5 @@ export function resolveLink(target: string, from: string, notes: Note[], assets:
 
 export function paperMarkdown(paper: Paper): string {
   return `---\n${stringify({ type: "paper", title: paper.title, authors: paper.authors, year: paper.year,
-    venue: paper.venue, doi: paper.doi, url: paper.url, status: "to-read", tags: [] })}---\n\n# ${paper.title.replace(/[\r\n]/g, " ")}\n\n## Summary\n\n\n## Notes\n\n\n## Connections\n\n`;
+    venue: paper.venue, doi: paper.doi, url: paper.url, pdf: paper.pdf || "", pages: paper.pages ?? null, status: "to-read", tags: [] })}---\n\n# ${paper.title.replace(/[\r\n]/g, " ")}\n\n## Summary\n\n\n## Notes\n\n\n## Connections\n\n`;
 }

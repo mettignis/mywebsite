@@ -60,6 +60,22 @@ test('imported note is a safe Obsidian YAML round trip, even with punctuation an
   const note = model.parseNote('papers/test.md', model.paperMarkdown(paper));
   assert.equal(note.title, paper.title); assert.equal(note.status, 'to-read'); assert.deepEqual(note.authors, paper.authors);
 });
+test('paper PDF links support protected local copies, reject executable URLs and keep page counts', () => {
+  const note = model.parseNote('papers/Paper.md', '---\npages: 22\npdf: attachments/paper.pdf\n---\n# Paper');
+  assert.equal(note.pages, 22);
+  assert.equal(model.paperPdfHref(note, ['attachments/paper.pdf']), '/api/research/assets/attachments/paper.pdf');
+  assert.equal(model.paperPdfHref({ path: note.path, pdf: 'javascript:alert(1)' }), null);
+  assert.equal(model.paperPdfHref({ path: note.path, pdf: 'https://arxiv.org/pdf/2406.01135' }), 'https://arxiv.org/pdf/2406.01135');
+  assert.equal(model.pageCount('4416–4436'), 21);
+  for (const value of [0, -1, 1.5, 'unknown', null, true]) assert.equal(model.pageCount(value), null);
+});
+test('paper imports preserve safe PDF metadata and pages without inventing missing PDFs', () => {
+  const paper = papers.paperFromCrossref({ DOI: '10.1234/x', title: ['Paper'], page: '10-22', link: [{ URL: 'https://example.com/paper.pdf', 'content-type': 'application/pdf' }] });
+  assert.equal(paper.pages, 13); assert.equal(paper.pdf, 'https://example.com/paper.pdf');
+  const note = model.parseNote('papers/Paper.md', model.paperMarkdown(paper));
+  assert.equal(note.pages, 13); assert.equal(note.pdf, paper.pdf);
+  assert.equal(papers.paperFromCrossref({ DOI: '10.1234/x', title: ['Paper'] }).pdf, '');
+});
 test('Markdown renderer ignores active HTML and remote images while preserving protected local images', () => {
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');

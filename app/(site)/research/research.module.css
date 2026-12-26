@@ -12,26 +12,44 @@
 .search svg { flex: 0 0 auto; color: var(--text-secondary); }
 .search input { width: 100%; min-width: 0; background: transparent; border: 0; color: var(--text-primary); outline-offset: 2px; }
 .search input::placeholder { color: var(--text-secondary); opacity: 1; }
-.button { display: inline-flex; align-items: center; justify-content: center; padding: .65rem 1rem; border: 1px solid var(--line); border-radius: 12px; white-space: nowrap; background: transparent; cursor: pointer; color: var(--text-primary); font-size: .9rem; min-height: 44px; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: .65rem 1rem; border: 1px solid var(--line); border-radius: 12px; white-space: nowrap; background: transparent; cursor: pointer; color: var(--text-primary); font-size: .9rem; min-height: 44px; }
 .button:hover { background: color-mix(in srgb, var(--text-primary) 7%, transparent); text-decoration: none; }
 .button:disabled { opacity: .55; cursor: wait; }
 .filters { display: flex; gap: 1.25rem; flex-wrap: wrap; margin-top: 1.25rem; }
 .filters label { display: flex; gap: .5rem; align-items: center; font-size: .8rem; }
 .filters label > span { color: var(--text-secondary); }
 .filters select { background: var(--background); color: var(--text-primary); border: 0; padding: .5rem .3rem; max-width: 180px; }
-.count { font-size: .8rem; color: var(--text-secondary); margin-top: 1.75rem; font-variant-numeric: tabular-nums; }
+.count { font-size: .8rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .list { list-style: none; padding: 0; margin: .5rem 0 0; }
 .list > li { padding: 1.4rem 0; border-bottom: 1px solid var(--line); }
-.rowHeading { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-.rowHeading > a, .list h3 { font-weight: 500; font-size: 1.05rem; line-height: 1.5; overflow-wrap: anywhere; }
-.status { flex-shrink: 0; font-size: .75rem; color: var(--text-secondary); }
+.list h3 { font-weight: 500; font-size: 1.05rem; line-height: 1.5; overflow-wrap: anywhere; }
+.libraryControls { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-top: 1.15rem; }
+.filterPanel { min-width: 0; font-size: .85rem; color: var(--text-secondary); }
+.filterPanel summary { cursor: pointer; width: fit-content; padding: .3rem 0; }
+.filterPanel .filters { margin-top: .5rem; }
+.paperTable { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: .65rem; font-size: .9rem; }
+.paperTable th, .paperTable td { border-bottom: 1px solid var(--line); padding: 1rem .5rem; vertical-align: middle; text-align: left; }
+.paperTable thead th { color: var(--text-secondary); font-size: .75rem; font-weight: 400; padding-top: .5rem; padding-bottom: .65rem; }
+.paperTable tbody th { font-weight: 400; line-height: 1.55; overflow-wrap: anywhere; }
+.paperTable :is(th,td):first-child { padding-left: 0; }
+.paperTable :is(th,td):last-child { padding-right: 0; }
+.pagesColumn { width: 64px; }
+.pdfColumn { width: 56px; }
+.statusColumn { width: 82px; }
+.paperTable .pagesCell { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.paperTable .pdfCell { text-align: center; }
+.paperTable .statusCell { text-align: right; color: var(--text-secondary); font-size: .78rem; }
+.pdfLink { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; }
+.pdfLink svg { width: 22px; height: 22px; }
+.pdfLink:hover { background: color-mix(in srgb, var(--text-primary) 7%, transparent); }
+.unavailable { color: var(--text-secondary); }
 .meta { font-size: .84rem; color: var(--text-secondary); margin-top: .45rem; line-height: 1.7; overflow-wrap: anywhere; }
 .tags { display: flex; flex-wrap: wrap; gap: .3rem .85rem; margin-top: .55rem; font-size: .8rem; color: var(--text-secondary); }
 .tags > * { max-width: 100%; overflow-wrap: anywhere; }
 .tags button { border: 0; padding: .3rem 0; background: none; cursor: pointer; color: inherit; }
 .tags button:hover { color: var(--text-primary); text-decoration: underline; }
 .empty { padding: 2rem 0; color: var(--text-secondary); }
-.finder { margin-top: 4rem; scroll-margin-top: 8rem; }
+.finder { margin: 1.5rem 0 2rem; padding: 1.25rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); scroll-margin-top: 8rem; }
 .garden h2 { font-size: 1.25rem; font-weight: 500; letter-spacing: -.02em; }
 .finder > p { color: var(--text-secondary); font-size: .9rem; margin: .65rem 0 1.25rem; max-width: 65ch; }
 .finder .small { font-size: .75rem; margin-top: .8rem; }
@@ -47,6 +65,8 @@
 .back { display: inline-block; font-size: .85rem; margin: 2rem 0; color: var(--text-secondary); }
 .noteHeading { padding-bottom: 2rem; border-bottom: 1px solid var(--line); }
 .noteHeading > p { color: var(--text-secondary); margin-top: .85rem; }
+.noteActions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.noteHeading .editingHint { font-size: .8rem; max-width: 65ch; }
 .source { display: inline-block; font-size: .85rem; margin-top: 1rem; text-decoration: underline; text-underline-offset: 4px; }
 .prose { margin: 2.5rem 0 3rem; max-width: 72ch; line-height: 1.85; overflow-wrap: anywhere; }
 .prose :is(h1,h2,h3,h4) { margin: 2rem 0 .75rem; font-weight: 600; line-height: 1.4; scroll-margin-top: 8rem; }
@@ -70,12 +90,20 @@
 @media (max-width: 600px) {
   .garden { padding-top: 1rem; }
   .heading { margin-top: 2rem; }
-  .toolbar { flex-wrap: wrap; }
-  .search { flex-basis: 100%; }
+  .toolbar { flex-wrap: nowrap; }
+  .search { flex-basis: auto; }
+  .addButton { width: 44px; flex: 0 0 44px; padding: 0; }
+  .addLabel { display: none; }
   .toolbar > :last-child { min-height: 44px; }
   .filters { gap: .25rem 1rem; }
-  .rowHeading { align-items: flex-start; }
-  .status { padding-top: .2rem; }
+  .paperTable { font-size: .82rem; }
+  .paperTable tbody th a { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .paperTable th, .paperTable td { padding: .8rem .25rem; }
+  .pagesColumn { width: 38px; }
+  .pdfColumn { width: 44px; }
+  .statusColumn { width: 58px; }
+  .paperTable .statusCell { font-size: .7rem; }
+  .pdfLink { width: 40px; height: 44px; }
 }
 @media (pointer: coarse) {
   .tags button, .resultActions button, .resultActions a, .filters select { min-height: 44px; }

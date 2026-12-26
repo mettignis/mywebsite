@@ -2,18 +2,19 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { FiSearch, FiDownload, FiExternalLink } from "react-icons/fi";
-import { noteHref, paperMarkdown, type Note, type Paper } from "@/lib/research/model";
+import { FiSearch, FiDownload, FiExternalLink, FiFileText, FiPlus } from "react-icons/fi";
+import { noteHref, paperMarkdown, paperPdfHref, type Note, type Paper } from "@/lib/research/model";
 import styles from "@/app/(site)/research/research.module.css";
 
 const statusNames = { "to-read": "To read", reading: "Reading", read: "Read" };
 function normalized(value: string) { return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase(); }
 
-export function ResearchLibrary({ notes, revision }: { notes: Note[]; revision: string }) {
+export function ResearchLibrary({ notes, assets, revision }: { notes: Note[]; assets: string[]; revision: string }) {
   const [query, setQuery] = useState("");
-  const [kind, setKind] = useState("all");
+  const [kind, setKind] = useState("paper");
   const [tag, setTag] = useState("");
   const [status, setStatus] = useState("");
+  const [showFinder, setShowFinder] = useState(false);
   const tags = useMemo(() => [...new Set(notes.flatMap(note => note.tags))].sort(), [notes]);
   const visible = useMemo(() => {
     const terms = normalized(query).split(/\s+/).filter(Boolean);
@@ -25,25 +26,37 @@ export function ResearchLibrary({ notes, revision }: { notes: Note[]; revision: 
   return <>
     <div className={styles.toolbar}>
       <label className={styles.search}><FiSearch aria-hidden="true" /><span className={styles.srOnly}>Search your notes</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search papers, notes and ideas…" /></label>
-      <a href="#find-papers" className={styles.button}>Find papers</a>
+      <button className={`${styles.button} ${styles.addButton}`} onClick={() => setShowFinder(value => !value)} aria-label="Add paper" aria-expanded={showFinder} aria-controls="find-papers"><FiPlus aria-hidden="true" /><span className={styles.addLabel}>Add paper</span></button>
     </div>
+    {showFinder && <PaperFinder />}
+    <div className={styles.libraryControls}><details className={styles.filterPanel}><summary>Filters</summary>
     <div className={styles.filters}>
       <label><span>Collection</span><select value={kind} onChange={event => setKind(event.target.value)}><option value="all">Everything</option><option value="paper">Papers</option><option value="concept">Concepts</option><option value="idea">Ideas</option><option value="note">Notes</option></select></label>
       <label><span>Tag</span><select value={tag} onChange={event => setTag(event.target.value)}><option value="">All tags</option>{tags.map(tag => <option key={tag}>{tag}</option>)}</select></label>
       <label><span>Reading status</span><select value={status} onChange={event => setStatus(event.target.value)}><option value="">Any status</option>{Object.entries(statusNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     </div>
-    <p className={styles.count} role="status">{visible.length} {visible.length === 1 ? "note" : "notes"}</p>
-    {visible.length ? <ul className={styles.list}>{visible.map(note => <li key={note.path}>
-      <div className={styles.rowHeading}><Link href={noteHref(note.path)}>{note.title}</Link><span className={styles.status}>{note.kind === "paper" ? statusNames[note.status] : note.kind}</span></div>
-      {(note.authors.length > 0 || note.year || note.venue) && <p className={styles.meta}>{[note.authors.join(", "), note.year, note.venue].filter(Boolean).join(" · ")}</p>}
-      {note.tags.length > 0 && <div className={styles.tags}>{note.tags.map(tag => <button key={tag} onClick={() => setTag(tag)}>#{tag}</button>)}</div>}
-    </li>)}</ul> : <p className={styles.empty}>{notes.length ? "No notes match these filters." : "Your garden is ready. Save a paper note in Obsidian and push the vault to add it here."}</p>}
-    <PaperFinder />
+    </details>
+    <p className={styles.count} role="status">{visible.length} {kind === "paper" ? (visible.length === 1 ? "paper" : "papers") : (visible.length === 1 ? "note" : "notes")}</p></div>
+    {visible.length ? <table className={styles.paperTable}>
+      <caption className={styles.srOnly}>Research library. PDF opens the paper; the title opens its notes.</caption>
+      <colgroup><col /><col className={styles.pagesColumn} /><col className={styles.pdfColumn} /><col className={styles.statusColumn} /></colgroup>
+      <thead><tr><th scope="col">Paper</th><th scope="col" className={styles.pagesCell}>Pages</th><th scope="col" className={styles.pdfCell}>PDF</th><th scope="col" className={styles.statusCell}>Status</th></tr></thead>
+      <tbody>{visible.map(note => {
+        const pdf = paperPdfHref(note, assets);
+        return <tr key={note.path}>
+          <th scope="row"><Link href={noteHref(note.path)} title={`View notes: ${note.title}`}>{note.title}</Link></th>
+          <td className={styles.pagesCell}>{note.pages ?? <span aria-label="Page count unavailable">—</span>}</td>
+          <td className={styles.pdfCell}>{pdf ? <a href={pdf} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={styles.pdfLink} aria-label={`Open PDF: ${note.title}`} title="Open PDF in a new tab"><FiFileText aria-hidden="true" /></a> : <span className={styles.unavailable} title="No PDF linked yet" aria-label="PDF unavailable">—</span>}</td>
+          <td className={styles.statusCell}>{note.kind === "paper" ? statusNames[note.status] : note.kind}</td>
+        </tr>;
+      })}</tbody>
+    </table> : <p className={styles.empty}>{notes.length ? "No notes match these filters." : "Your garden is ready. Add a paper to get started."}</p>}
     <details className={styles.help}>
-      <summary>Editing and updating the garden</summary>
-      <p>Edit notes in Obsidian, then commit and push the private vault. This page reflects the last successful website build; reload after the build completes.</p>
-      <p>Paper downloads are Markdown files: save them in the vault’s <code>papers/</code> folder. Nothing is added until you save and push it.</p>
-      <p>Use <code>[[Note title]]</code> to connect notes. Graph and Canvas remain available in Obsidian.</p>
+      <summary>How do I write notes?</summary>
+      <p>This website is a reader. Open the paper’s title to view its notes; write in the matching file inside your Obsidian vault’s <code>papers/</code> folder, under <strong>Appunti personali</strong>.</p>
+      <p>Obsidian saves as you write. Once the Git plugin is enabled on your Mac, it publishes changes after two minutes without edits. Reload this page after the website updates.</p>
+      <p>Set the note’s <code>status</code> to <code>to-read</code>, <code>reading</code> or <code>read</code>. Use <code>[[Note title]]</code> to connect ideas.</p>
+      <p><Link href={noteHref("Start here.md")}>Set up Obsidian on your Mac and iPad</Link></p>
       <a href="https://github.com/mettignis/research-garden" target="_blank" rel="noopener noreferrer">Open private vault <FiExternalLink aria-hidden="true" /></a>
       <p>Vault revision <code>{revision}</code></p>
     </details>

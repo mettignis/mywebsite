@@ -1,9 +1,12 @@
 import type { Paper } from "./model";
+import { pageCount, safeExternal } from "./model";
 
 type Work = {
   DOI?: string; title?: string[]; author?: { given?: string; family?: string; name?: string }[];
   "container-title"?: string[]; event?: { name?: string };
   published?: { "date-parts"?: number[][] };
+  page?: string;
+  link?: { URL?: string; "content-type"?: string }[];
 };
 const clean = (value: string | undefined) => typeof value === "string" ? value.replace(/<[^>]*>/g, "").replace(/[\r\n]/g, " ").trim().slice(0, 1000) : "";
 export function paperFromCrossref(work: Work): Paper | null {
@@ -14,6 +17,8 @@ export function paperFromCrossref(work: Work): Paper | null {
     year: String(work.published?.["date-parts"]?.[0]?.[0] ?? ""),
     venue: clean(work.event?.name || work["container-title"]?.[0]),
     url: `https://doi.org/${doi}`,
+    pages: pageCount(work.page),
+    pdf: safeExternal(work.link?.find(link => link["content-type"] === "application/pdf")?.URL ?? "") ?? "",
   };
 }
 export function parsePaperQuery(query: string): { doi?: string; query?: string } | null {

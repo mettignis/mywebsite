@@ -11,8 +11,8 @@ export default async function ResearchPage() {
   return <>
     <header className={styles.heading}>
       <h1>Research Garden</h1>
-      <p>Paper notes, connected concepts and ideas to come back to.</p>
+      <p>Read the PDF. Open a title for notes.</p>
     </header>
-    <ResearchLibrary notes={vault.notes} revision={vault.revision.slice(0, 7)} />
+    <ResearchLibrary notes={vault.notes} assets={vault.assets} revision={vault.revision.slice(0, 7)} />
   </>;
 }

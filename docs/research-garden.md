@@ -20,6 +20,8 @@ year: 2026
 venue: Conference or journal
 doi: 10.1234/example
 url: https://doi.org/10.1234/example
+pdf: attachments/papers/example.pdf
+pages: 22
 status: to-read
 tags: [security, ux]
 aliases: []
@@ -27,6 +29,10 @@ aliases: []
 ```
 
 Kinds are `paper`, `concept`, `idea`, `note`. Folders `papers/`, `concepts/`, `ideas/` infer their corresponding kind when `type` is absent. Reading statuses: `to-read`, `reading`, `read`. Tags can be a YAML array or comma-separated text.
+
+The default archive is a compact paper table: title opens notes, PDF opens the file in another tab, `pages` provides the page count, and status is read from the vault. Unknown pages/PDFs show a dash. `pdf` supports an HTTPS URL or a local PDF attachment path; local PDFs use the authenticated asset endpoint. Crossref imports retain PDF links and page ranges when supplied by the publisher. Writing remains in Obsidian, opened from a note using the vault's `obsidian://` link.
+
+For the owner's iCloud workflow, the editable vault is stored in the Obsidian iCloud container; the original Developer path remains a symlink. Git's directory is kept outside iCloud with a standard separate git directory. The Mac profile uses Git for publishing; `.obsidian-mobile` uses PDF++ without Git. Local settings profiles are ignored by Git. PDF++ must write annotations into the actual PDF, rather than only showing plugin-specific highlights, for a normal browser PDF reader to display them. Activation/trust and iCloud propagation must be completed and checked on the actual devices; saving alone does not establish that the website has updated.
 
 Supported: Markdown/GFM (tables, task lists, code, emphasis), YAML metadata, `[[Wiki links]]`, `[[Target|Alias]]`, unique basenames and YAML aliases, ordinary relative Markdown links, heading anchors, backlinks, local image and PDF links. Unresolved links remain readable plain text. Ambiguous basenames do not silently select a note. Headings use lowercase text with spaces replaced by hyphens.
 
