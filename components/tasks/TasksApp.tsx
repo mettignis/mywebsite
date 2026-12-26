@@ -504,6 +504,7 @@ export default function TasksApp() {
             <div className="tk-menu">
               <button onClick={() => { goToday(); setMenu(false); }}>Go to today</button>
               <button onClick={() => { setStats(true); setMenu(false); }}>Statistics</button>
+              <button onClick={() => { window.location.assign("/research"); }}>Research Garden</button>
               <button onClick={() => { setHistory(true); setMenu(false); }}>History</button>
               <button disabled={syncing || savingSyncSetting || tweekSyncEnabled !== true} onClick={() => { sync("full"); setMenu(false); }}>Full resync</button>
               <div className="sep" />

@@ -9,7 +9,15 @@ export async function proxy(req: NextRequest) {
   }
   if (pathname === "/tasks/login" || pathname === "/api/tasks/auth") return NextResponse.next();
 
-  if (await verifySessionEdge(req.cookies.get(COOKIE_NAME)?.value)) return NextResponse.next();
+  if (await verifySessionEdge(req.cookies.get(COOKIE_NAME)?.value)) {
+    const response = NextResponse.next();
+    if (pathname.startsWith("/research") || pathname.startsWith("/api/research")) {
+      response.headers.set("Cache-Control", "private, no-store");
+      response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+      response.headers.set("Referrer-Policy", "no-referrer");
+    }
+    return response;
+  }
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -17,7 +25,8 @@ export async function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
   url.pathname = "/tasks/login";
   url.search = "";
+  if (pathname.startsWith("/research")) url.searchParams.set("next", pathname);
   return NextResponse.redirect(url);
 }
 
-export const config = { matcher: ["/tasks/:path*", "/api/tasks/:path*"] };
+export const config = { matcher: ["/tasks/:path*", "/api/tasks/:path*", "/research/:path*", "/api/research/:path*"] };

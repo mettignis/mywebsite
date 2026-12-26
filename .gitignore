@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# Private Obsidian snapshot: never publish through Git or Next public/.
+/.research-vault/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

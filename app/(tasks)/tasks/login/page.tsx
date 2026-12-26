@@ -17,7 +17,13 @@ export default function TasksLogin() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
-      if (res.ok) { window.location.replace("/tasks"); return; }
+      if (res.ok) {
+        const next = new URLSearchParams(window.location.search).get("next");
+        // Only Research paths are accepted; never redirect to an arbitrary URL.
+        const destination = next && /^\/research(?:\/[^\\?#]*)?$/.test(next) && !next.includes("..") ? next : "/tasks";
+        window.location.replace(destination);
+        return;
+      }
       const j = await res.json().catch(() => ({}));
       setError(j.error ?? `Error ${res.status}`);
     } catch (err) {

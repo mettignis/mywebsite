@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  outputFileTracingIncludes: {
+    "/research": ["./.research-vault/**/*"],
+    "/research/**/*": ["./.research-vault/**/*"],
+    "/api/research/**/*": ["./.research-vault/**/*"],
+  },
 };
 
 export default nextConfig;
