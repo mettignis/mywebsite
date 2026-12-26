@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireResearchSession } from "@/lib/research/auth";
 import styles from "./research.module.css";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -12,7 +13,10 @@ export const metadata: Metadata = {
 
 export default async function ResearchLayout({ children }: { children: React.ReactNode }) {
   await requireResearchSession();
-  return <section className={styles.garden}>
+  return <div className={styles.workspace}>
+    <div className={styles.appearance}><ThemeSwitcher /></div>
+    <section className={styles.garden}>
     {children}
-  </section>;
+    </section>
+  </div>;
 }

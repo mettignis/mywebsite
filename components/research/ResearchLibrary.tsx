@@ -2,14 +2,19 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { FiSearch, FiDownload, FiExternalLink, FiFileText, FiPlus } from "react-icons/fi";
+import { FiSearch, FiDownload, FiExternalLink, FiFileText, FiPlus, FiSliders, FiChevronDown } from "react-icons/fi";
 import { noteHref, paperMarkdown, paperPdfHref, type Note, type Paper } from "@/lib/research/model";
 import styles from "@/app/(site)/research/research.module.css";
 
+const optionalColumns = { authors: "Authors", year: "Year", venue: "Venue", tags: "Tags", pages: "Pages", pdf: "PDF", status: "Status" };
+type Column = keyof typeof optionalColumns;
 const statusNames = { "to-read": "To read", reading: "Reading", read: "Read" };
 function normalized(value: string) { return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase(); }
 
 export function ResearchLibrary({ notes, assets, revision }: { notes: Note[]; assets: string[]; revision: string }) {
+  const [columns, setColumns] = useState<Column[]>(["pages", "pdf", "status"]);
+  const shown = (column: Column) => columns.includes(column);
+  const expanded = columns.some(column => ["authors", "year", "venue", "tags"].includes(column));
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("paper");
   const [tag, setTag] = useState("");
@@ -36,21 +41,47 @@ export function ResearchLibrary({ notes, assets, revision }: { notes: Note[]; as
       <label><span>Reading status</span><select value={status} onChange={event => setStatus(event.target.value)}><option value="">Any status</option>{Object.entries(statusNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     </div>
     </details>
+    <details className={styles.columns} onKeyDown={event => {
+      if (event.key === "Escape") {
+        event.currentTarget.open = false;
+        event.currentTarget.querySelector("summary")?.focus();
+      }
+    }} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+    }}>
+      <summary><FiSliders aria-hidden="true" /> Columns <FiChevronDown aria-hidden="true" /></summary>
+      <div className={styles.columnOptions}>
+        <label><input type="checkbox" checked disabled /> Paper</label>
+        {Object.entries(optionalColumns).map(([key, label]) => <label key={key}>
+          <input type="checkbox" checked={shown(key as Column)} onChange={event => setColumns(current => event.target.checked ? [...current, key as Column] : current.filter(column => column !== key))} />{label}
+        </label>)}
+      </div>
+    </details>
     <p className={styles.count} role="status">{visible.length} {kind === "paper" ? (visible.length === 1 ? "paper" : "papers") : (visible.length === 1 ? "note" : "notes")}</p></div>
-    {visible.length ? <table className={styles.paperTable}>
+    {visible.length ? <div className={styles.tableScroll} role="region" aria-label="Paper table" tabIndex={0}><table className={`${styles.paperTable} ${expanded ? styles.expandedTable : ""}`}>
       <caption className={styles.srOnly}>Research library. PDF opens the paper; the title opens its notes.</caption>
-      <colgroup><col /><col className={styles.pagesColumn} /><col className={styles.pdfColumn} /><col className={styles.statusColumn} /></colgroup>
-      <thead><tr><th scope="col">Paper</th><th scope="col" className={styles.pagesCell}>Pages</th><th scope="col" className={styles.pdfCell}>PDF</th><th scope="col" className={styles.statusCell}>Status</th></tr></thead>
+      <colgroup><col />
+        {(["authors", "year", "venue", "tags"] as Column[]).filter(shown).map(column => <col key={column} className={column === "year" ? styles.yearColumn : styles.extraColumn} />)}
+        {shown("pages") && <col className={styles.pagesColumn} />}{shown("pdf") && <col className={styles.pdfColumn} />}{shown("status") && <col className={styles.statusColumn} />}
+      </colgroup>
+      <thead><tr><th scope="col">Paper</th>
+        {(["authors", "year", "venue", "tags"] as Column[]).filter(shown).map(column => <th scope="col" key={column}>{optionalColumns[column]}</th>)}
+        {shown("pages") && <th scope="col" className={styles.pagesCell}>Pages</th>}{shown("pdf") && <th scope="col" className={styles.pdfCell}>PDF</th>}{shown("status") && <th scope="col" className={styles.statusCell}>Status</th>}
+      </tr></thead>
       <tbody>{visible.map(note => {
         const pdf = paperPdfHref(note, assets);
         return <tr key={note.path}>
           <th scope="row"><Link href={noteHref(note.path)} title={`View notes: ${note.title}`}>{note.title}</Link></th>
-          <td className={styles.pagesCell}>{note.pages ?? <span aria-label="Page count unavailable">—</span>}</td>
-          <td className={styles.pdfCell}>{pdf ? <a href={pdf} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={styles.pdfLink} aria-label={`Open PDF: ${note.title}`} title="Open PDF in a new tab"><FiFileText aria-hidden="true" /></a> : <span className={styles.unavailable} title="No PDF linked yet" aria-label="PDF unavailable">—</span>}</td>
-          <td className={styles.statusCell}>{note.kind === "paper" ? statusNames[note.status] : note.kind}</td>
+          {shown("authors") && <td className={styles.extraCell}>{note.authors.join(", ") || "—"}</td>}
+          {shown("year") && <td className={styles.extraCell}>{note.year || "—"}</td>}
+          {shown("venue") && <td className={styles.extraCell}>{note.venue || "—"}</td>}
+          {shown("tags") && <td className={styles.extraCell}>{note.tags.join(" · ") || "—"}</td>}
+          {shown("pages") && <td className={styles.pagesCell}>{note.pages ?? <span aria-label="Page count unavailable">—</span>}</td>}
+          {shown("pdf") && <td className={styles.pdfCell}>{pdf ? <a href={pdf} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={styles.pdfLink} aria-label={`Open PDF: ${note.title}`} title="Open PDF in a new tab"><FiFileText aria-hidden="true" /></a> : <span className={styles.unavailable} title="No PDF linked yet" aria-label="PDF unavailable">—</span>}</td>}
+          {shown("status") && <td className={styles.statusCell}>{note.kind === "paper" ? statusNames[note.status] : note.kind}</td>}
         </tr>;
       })}</tbody>
-    </table> : <p className={styles.empty}>{notes.length ? "No notes match these filters." : "Your garden is ready. Add a paper to get started."}</p>}
+    </table></div> : <p className={styles.empty}>{notes.length ? "No notes match these filters." : "Your garden is ready. Add a paper to get started."}</p>}
     <details className={styles.help}>
       <summary>How do I write notes?</summary>
       <p>This website is a reader. Open the paper’s title to view its notes; write in the matching file inside your Obsidian vault’s <code>papers/</code> folder, under <strong>Appunti personali</strong>.</p>

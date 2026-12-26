@@ -108,3 +108,40 @@
 @media (pointer: coarse) {
   .tags button, .resultActions button, .resultActions a, .filters select { min-height: 44px; }
 }
+
+/* A neutral workspace, independent of the public site chrome. */
+:global(body):has(.workspace) { margin: 0; }
+.workspace { min-height: 100svh; padding-top: env(safe-area-inset-top, 0px); padding-bottom: max(3rem, env(safe-area-inset-bottom, 0px)); }
+.appearance { position: absolute; top: calc(.5rem + env(safe-area-inset-top, 0px)); right: max(1rem, env(safe-area-inset-right, 0px)); }
+.appearance button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--text-secondary); }
+.appearance button:hover { background: color-mix(in srgb, var(--text-primary) 7%, transparent); }
+.appearance button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; }
+.workspace .garden { max-width: 1160px; padding-top: 1.25rem; }
+.workspace .heading { margin: 0 3rem 1.25rem 0; }
+.workspace .garden h1 { font-size: clamp(1.6rem, 4vw, 2rem); }
+.workspace .heading p { margin-top: .3rem; font-size: .85rem; }
+.workspace .paperTable tbody tr:hover { background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
+.workspace .paperTable th, .workspace .paperTable td { padding-top: .7rem; padding-bottom: .7rem; }
+.columns { position: relative; margin-left: auto; font-size: .8rem; }
+.columns > summary { display: flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .75rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; list-style: none; }
+.columns > summary::-webkit-details-marker { display: none; }
+.columns[open] > summary { background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+.columnOptions { position: absolute; z-index: 20; right: 0; top: calc(100% + .4rem); width: 190px; padding: .5rem; background: var(--background); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px #00000018; }
+.columnOptions label { display: flex; align-items: center; gap: .65rem; min-height: 38px; padding: .3rem .5rem; border-radius: 6px; cursor: pointer; }
+.columnOptions label:hover { background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+.columnOptions input { width: 15px; height: 15px; accent-color: var(--text-primary); }
+.columnOptions label:has(input:disabled) { opacity: .5; cursor: default; }
+.tableScroll { overflow-x: auto; }
+.extraColumn { width: 150px; }
+.yearColumn { width: 64px; }
+.extraCell { color: var(--text-secondary); font-size: .8rem; overflow-wrap: anywhere; }
+.expandedTable { min-width: 760px; }
+@media (max-width: 600px) {
+  .workspace .garden { padding-inline: 1rem; padding-top: 1rem; }
+  .workspace .heading { margin-bottom: 1rem; }
+  .workspace .libraryControls { gap: .6rem; margin-top: .65rem; }
+  .columns > summary { padding-inline: .5rem; }
+  .columnOptions label { min-height: 44px; }
+}
+.workspace svg { padding: 0; }
+.columns svg { width: 15px; height: 15px; }
