@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { FiArrowRight } from "react-icons/fi";
+import styles from "./login.module.css";
 
-export default function TasksLogin() {
+export default function PrivateLogin() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,10 +36,10 @@ export default function TasksLogin() {
   }
 
   return (
-    <div className="tk-login">
+    <div className={styles.login}>
       <h1>Oh oh, it’s private in here.</h1>
       <form onSubmit={submit} aria-busy={busy}>
-        <div className="tk-login-field">
+        <div className={styles.field}>
         <input
           type="password"
           name="password"

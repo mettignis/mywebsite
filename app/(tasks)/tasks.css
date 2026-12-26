@@ -355,27 +355,6 @@ body { background: var(--tk-paper); color: var(--tk-ink); }
 .tk-hist .x { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tk-hist .s { font-size: 12px; color: var(--tk-muted); }
 
-/* ---------------- login ---------------- */
-
-.tk-login { max-width: 384px; margin: 0 auto; padding: 128px 24px 24px; }
-.tk-login h1 { font-size: 36px; line-height: 1.2; font-weight: 700; letter-spacing: -1px; margin: 0 0 32px; text-wrap: balance; }
-.tk-login form { display: flex; flex-direction: column; gap: 12px; }
-.tk-login-field { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--tk-hover); }
-.tk-login input {
-  flex: 1; min-width: 0; width: 100%; height: 44px; border-radius: 999px; border: 0; background: transparent; color: inherit; font: inherit;
-  font-size: 16px; padding: 0 16px; outline: 0;
-}
-.tk-login-field:focus-within { box-shadow: 0 0 0 2px var(--tk-ink); }
-.tk-login button:focus-visible { outline: 2px solid var(--tk-ink); outline-offset: 3px; }
-.tk-login input::placeholder { color: var(--tk-muted); }
-.tk-login button {
-  display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--tk-ink); color: var(--tk-paper); font: inherit;
-  font-weight: 700; cursor: pointer; transition: transform .12s, opacity .15s;
-}
-.tk-login button:active { transform: scale(.98); }
-.tk-login button:disabled { opacity: .4; cursor: default; }
-.tk-login p { font-size: 14px; text-align: center; color: var(--tk-muted); margin: 4px 0 0; }
-
 /* ---------------- mobile ---------------- */
 
 @media (max-width: 760px) {
@@ -406,9 +385,7 @@ body { background: var(--tk-paper); color: var(--tk-ink); }
 .tk-title,
 .tk-head .d,
 .tk-list-head,
-.tk-mtitle textarea,
-.tk-login h1,
-.tk-login button {
+.tk-mtitle textarea {
   font-family: var(--font-tasks-bold), var(--font-tasks), sans-serif;
 }
 
