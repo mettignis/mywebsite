@@ -4,8 +4,6 @@
 .garden :is(a, button, input, select, summary):focus-visible { outline: 2px solid var(--text-primary); outline-offset: 4px; }
 .garden input { caret-color: var(--text-primary); }
 .garden ::selection { background: color-mix(in srgb, var(--text-primary) 22%, transparent); }
-.privateNav { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); font-size: .82rem; }
-.privateNav > span { color: var(--text-secondary); }
 .heading { margin: 3rem 0 2.25rem; }
 .garden h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); font-weight: 600; letter-spacing: -.035em; line-height: 1.2; text-wrap: balance; }
 .heading p { color: var(--text-secondary); margin-top: .9rem; max-width: 52ch; }
