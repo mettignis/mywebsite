@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FiArrowRight } from "react-icons/fi";
 
 export default function TasksLogin() {
   const [password, setPassword] = useState("");
@@ -9,6 +10,7 @@ export default function TasksLogin() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
@@ -34,8 +36,9 @@ export default function TasksLogin() {
 
   return (
     <div className="tk-login">
-      <h1>Tasks</h1>
-      <form onSubmit={submit}>
+      <h1>Oh oh, it’s private in here.</h1>
+      <form onSubmit={submit} aria-busy={busy}>
+        <div className="tk-login-field">
         <input
           type="password"
           name="password"
@@ -48,11 +51,14 @@ export default function TasksLogin() {
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password"
           aria-label="Password"
+          aria-invalid={!!error}
+          aria-describedby={error ? "private-login-error" : undefined}
         />
-        <button type="submit" disabled={busy || !password.trim()}>
-          {busy ? "…" : "Sign in"}
+        <button type="submit" disabled={busy || !password.trim()} aria-label={busy ? "Signing in" : "Unlock private pages"} title="Unlock">
+          {busy ? <span aria-hidden="true">…</span> : <FiArrowRight size={20} aria-hidden="true" />}
         </button>
-        {error && <p role="alert">{error}</p>}
+        </div>
+        {error && <p id="private-login-error" role="alert">{error}</p>}
       </form>
     </div>
   );
