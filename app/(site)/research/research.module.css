@@ -35,10 +35,10 @@
 .paperTable :is(th,td):last-child { padding-right: 0; }
 .pagesColumn { width: 64px; }
 .pdfColumn { width: 56px; }
-.statusColumn { width: 82px; }
+.statusColumn { width: 104px; }
 .paperTable .pagesCell { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
 .paperTable .pdfCell { text-align: center; }
-.paperTable .statusCell { text-align: right; color: var(--text-secondary); font-size: .78rem; }
+.paperTable .statusCell { padding-right: .65rem; text-align: right; color: var(--text-secondary); font-size: .78rem; }
 .pdfLink { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; }
 .pdfLink svg { width: 22px; height: 22px; }
 .pdfLink:hover { background: color-mix(in srgb, var(--text-primary) 7%, transparent); }
@@ -101,7 +101,7 @@
   .paperTable th, .paperTable td { padding: .8rem .25rem; }
   .pagesColumn { width: 38px; }
   .pdfColumn { width: 44px; }
-  .statusColumn { width: 58px; }
+  .statusColumn { width: 76px; }
   .paperTable .statusCell { font-size: .7rem; }
   .pdfLink { width: 40px; height: 44px; }
 }
@@ -123,13 +123,15 @@
 .workspace .paperTable tbody tr:hover { background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
 .workspace .paperTable th, .workspace .paperTable td { padding-top: .7rem; padding-bottom: .7rem; }
 .columns { position: relative; margin-left: auto; font-size: .8rem; }
-.columns > summary { display: flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .75rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; list-style: none; }
-.columns > summary::-webkit-details-marker { display: none; }
-.columns[open] > summary { background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+.columnsTrigger { display: flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .75rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; list-style: none; }
+
+.columnsTrigger[aria-expanded="true"] { background: color-mix(in srgb, var(--text-primary) 6%, transparent); }
 .columnOptions { position: absolute; z-index: 20; right: 0; top: calc(100% + .4rem); width: 190px; padding: .5rem; background: var(--background); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px #00000018; }
-.columnOptions label { display: flex; align-items: center; gap: .65rem; min-height: 38px; padding: .3rem .5rem; border-radius: 6px; cursor: pointer; }
+.columnOptions p { margin: .25rem .65rem .5rem; color: var(--text-secondary); font-size: .75rem; }
+.columnOptions label { display: flex; align-items: center; gap: .65rem; min-height: 44px; padding: .4rem .65rem; border-radius: 6px; cursor: pointer; user-select: none; }
 .columnOptions label:hover { background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
-.columnOptions input { width: 15px; height: 15px; accent-color: var(--text-primary); }
+.columnOptions input { width: 17px; height: 17px; flex: 0 0 17px; accent-color: var(--text-primary); cursor: pointer; }
+.columnOptions label:focus-within { outline: 2px solid var(--text-primary); outline-offset: -2px; }
 .columnOptions label:has(input:disabled) { opacity: .5; cursor: default; }
 .tableScroll { overflow-x: auto; }
 .extraColumn { width: 150px; }
@@ -140,8 +142,21 @@
   .workspace .garden { padding-inline: 1rem; padding-top: 1rem; }
   .workspace .heading { margin-bottom: 1rem; }
   .workspace .libraryControls { gap: .6rem; margin-top: .65rem; }
-  .columns > summary { padding-inline: .5rem; }
+  .columnsTrigger { padding-inline: .5rem; }
   .columnOptions label { min-height: 44px; }
 }
 .workspace svg { padding: 0; }
 .columns svg { width: 15px; height: 15px; }
+
+.statusBadge { display: inline-block; padding: .2rem .5rem; border-radius: 999px; white-space: nowrap; }
+.toRead { background: #e9e9eb; color: #4f5258; }
+.reading { background: #f3ead4; color: #6b542b; }
+.read { background: #e2eee7; color: #315d46; }
+:global(.dark) .toRead { background: #303238; color: #c1c3ca; }
+:global(.dark) .reading { background: #433a28; color: #e5cb91; }
+:global(.dark) .read { background: #263a30; color: #a9d2b7; }
+
+.workspace .paperTable td.statusCell { padding-right: .75rem; }
+
+.heading h1 { display: flex; align-items: center; gap: .55rem; }
+.gardenMark { width: 29px; height: 29px; flex: 0 0 29px; padding: 0; color: var(--text-secondary); }

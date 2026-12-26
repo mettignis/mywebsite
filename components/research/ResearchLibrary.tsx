@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { FiSearch, FiDownload, FiExternalLink, FiFileText, FiPlus, FiSliders, FiChevronDown } from "react-icons/fi";
 import { noteHref, paperMarkdown, paperPdfHref, type Note, type Paper } from "@/lib/research/model";
@@ -8,11 +8,33 @@ import styles from "@/app/(site)/research/research.module.css";
 
 const optionalColumns = { authors: "Authors", year: "Year", venue: "Venue", tags: "Tags", pages: "Pages", pdf: "PDF", status: "Status" };
 type Column = keyof typeof optionalColumns;
+const columnStorageKey = "research-visible-columns";
+const defaultColumns: Column[] = ["pages", "pdf", "status"];
+function readStoredColumns(): Column[] {
+  try {
+    const stored = window.localStorage.getItem(columnStorageKey);
+    if (!stored) return defaultColumns;
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return defaultColumns;
+    return Object.keys(optionalColumns).filter(key => parsed.includes(key)) as Column[];
+  } catch { return defaultColumns; }
+}
 const statusNames = { "to-read": "To read", reading: "Reading", read: "Read" };
 function normalized(value: string) { return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase(); }
 
 export function ResearchLibrary({ notes, assets, revision }: { notes: Note[]; assets: string[]; revision: string }) {
-  const [columns, setColumns] = useState<Column[]>(["pages", "pdf", "status"]);
+  const [columns, setColumns] = useState<Column[]>(defaultColumns);
+  const [columnsOpen, setColumnsOpen] = useState(false);
+  useEffect(() => {
+    const restore = () => setColumns(readStoredColumns());
+    const frame = window.requestAnimationFrame(restore);
+    window.addEventListener("storage", restore);
+    return () => { window.cancelAnimationFrame(frame); window.removeEventListener("storage", restore); };
+  }, []);
+  function updateColumns(next: Column[]) {
+    setColumns(next);
+    try { window.localStorage.setItem(columnStorageKey, JSON.stringify(next)); } catch { /* The selection still works this session. */ }
+  }
   const shown = (column: Column) => columns.includes(column);
   const expanded = columns.some(column => ["authors", "year", "venue", "tags"].includes(column));
   const [query, setQuery] = useState("");
@@ -41,22 +63,18 @@ export function ResearchLibrary({ notes, assets, revision }: { notes: Note[]; as
       <label><span>Reading status</span><select value={status} onChange={event => setStatus(event.target.value)}><option value="">Any status</option>{Object.entries(statusNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     </div>
     </details>
-    <details className={styles.columns} onKeyDown={event => {
-      if (event.key === "Escape") {
-        event.currentTarget.open = false;
-        event.currentTarget.querySelector("summary")?.focus();
-      }
-    }} onBlur={event => {
-      if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+    <div className={styles.columns} onKeyDown={event => {
+      if (event.key === "Escape") setColumnsOpen(false);
     }}>
-      <summary><FiSliders aria-hidden="true" /> Columns <FiChevronDown aria-hidden="true" /></summary>
-      <div className={styles.columnOptions}>
+      <button type="button" className={styles.columnsTrigger} aria-expanded={columnsOpen} aria-controls="research-columns" onClick={() => setColumnsOpen(open => !open)}><FiSliders aria-hidden="true" /> Columns <FiChevronDown aria-hidden="true" /></button>
+      {columnsOpen && <div id="research-columns" className={styles.columnOptions}>
+        <p>Visible columns</p>
         <label><input type="checkbox" checked disabled /> Paper</label>
         {Object.entries(optionalColumns).map(([key, label]) => <label key={key}>
-          <input type="checkbox" checked={shown(key as Column)} onChange={event => setColumns(current => event.target.checked ? [...current, key as Column] : current.filter(column => column !== key))} />{label}
+          <input type="checkbox" checked={shown(key as Column)} onChange={event => updateColumns(event.target.checked ? [...columns, key as Column] : columns.filter(column => column !== key))} /><span>{label}</span>
         </label>)}
-      </div>
-    </details>
+      </div>}
+    </div>
     <p className={styles.count} role="status">{visible.length} {kind === "paper" ? (visible.length === 1 ? "paper" : "papers") : (visible.length === 1 ? "note" : "notes")}</p></div>
     {visible.length ? <div className={styles.tableScroll} role="region" aria-label="Paper table" tabIndex={0}><table className={`${styles.paperTable} ${expanded ? styles.expandedTable : ""}`}>
       <caption className={styles.srOnly}>Research library. PDF opens the paper; the title opens its notes.</caption>
@@ -78,7 +96,7 @@ export function ResearchLibrary({ notes, assets, revision }: { notes: Note[]; as
           {shown("tags") && <td className={styles.extraCell}>{note.tags.join(" · ") || "—"}</td>}
           {shown("pages") && <td className={styles.pagesCell}>{note.pages ?? <span aria-label="Page count unavailable">—</span>}</td>}
           {shown("pdf") && <td className={styles.pdfCell}>{pdf ? <a href={pdf} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={styles.pdfLink} aria-label={`Open PDF: ${note.title}`} title="Open PDF in a new tab"><FiFileText aria-hidden="true" /></a> : <span className={styles.unavailable} title="No PDF linked yet" aria-label="PDF unavailable">—</span>}</td>}
-          {shown("status") && <td className={styles.statusCell}>{note.kind === "paper" ? statusNames[note.status] : note.kind}</td>}
+          {shown("status") && <td className={styles.statusCell}><span className={`${styles.statusBadge} ${note.kind === "paper" ? styles[note.status === "to-read" ? "toRead" : note.status] : ""}`}>{note.kind === "paper" ? statusNames[note.status] : note.kind}</span></td>}
         </tr>;
       })}</tbody>
     </table></div> : <p className={styles.empty}>{notes.length ? "No notes match these filters." : "Your garden is ready. Add a paper to get started."}</p>}
