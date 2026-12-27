@@ -25,7 +25,7 @@ export default async function NotePage({ params }: { params: Promise<{ path: str
       <h1>{note.title}</h1>
       {note.authors.length > 0 && <p>{note.authors.join(", ")}</p>}
       <p className={styles.meta}>{[note.year, note.venue, note.kind === "paper" ? labels[note.status] : note.kind].filter(Boolean).join(" · ")}</p>
-      {note.tags.length > 0 && <div className={styles.tags}>{note.tags.map(tag => <span key={tag}>#{tag}</span>)}</div>}
+      {note.tags.length > 0 && <div className={styles.tags}>{note.tags.map(tag => <span className={styles.topicTag} key={tag}>#{tag}</span>)}</div>}
       <div className={styles.noteActions}>
         {pdf && <a className={styles.button} href={pdf} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><FiFileText aria-hidden="true" /> Read PDF</a>}
         <a className={styles.button} href={obsidian}><FiEdit3 aria-hidden="true" /> Write notes in Obsidian</a>

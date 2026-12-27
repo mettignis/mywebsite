@@ -110,7 +110,7 @@ export function ResearchLibrary({ notes, assets, revision }: { notes: Note[]; as
           {shown("authors") && <td className={styles.extraCell}>{note.authors.join(", ") || "—"}</td>}
           {shown("year") && <td className={styles.extraCell}>{note.year || "—"}</td>}
           {shown("venue") && <td className={styles.extraCell}>{note.venue || "—"}</td>}
-          {shown("tags") && <td className={styles.extraCell}>{note.tags.join(" · ") || "—"}</td>}
+          {shown("tags") && <td className={styles.extraCell}>{note.tags.length ? <div className={styles.tableTags}>{note.tags.map(tag => <span className={styles.topicTag} key={tag}>{tag}</span>)}</div> : "—"}</td>}
           {shown("pages") && <td className={styles.pagesCell}>{note.pages ?? <span aria-label="Page count unavailable">—</span>}</td>}
           {shown("pdf") && <td className={styles.pdfCell}>{pdf ? <a href={pdf} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className={styles.pdfLink} aria-label={`Open PDF: ${note.title}`} title="Open PDF in a new tab"><FiFileText aria-hidden="true" /></a> : <span className={styles.unavailable} title="No PDF linked yet" aria-label="PDF unavailable">—</span>}</td>}
           {shown("status") && <td className={styles.statusCell}><span className={`${styles.statusBadge} ${note.kind === "paper" ? styles[note.status === "to-read" ? "toRead" : note.status] : ""}`}>{note.kind === "paper" ? statusNames[note.status] : note.kind}</span></td>}
